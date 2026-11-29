@@ -841,6 +841,28 @@ TEST_CASE("Implicit value with disabled_args", "[no_value]")
   }
 }
 
+TEST_CASE("Rejected option definitions leave aliases available", "[options]")
+{
+  cxxopts::Options options("test", "option registration");
+  options.add_options()("existing", "an existing option");
+
+  CHECK_THROWS_AS(
+    options.add_options()("x,available,existing", "a conflicting option"),
+    cxxopts::exceptions::option_already_exists);
+  REQUIRE_NOTHROW(options.add_options()("x,available", "a valid option"));
+
+  CHECK_THROWS_AS(
+    options.add_options()("y,repeated,repeated", "an option with duplicate aliases"),
+    cxxopts::exceptions::option_already_exists);
+  REQUIRE_NOTHROW(options.add_options()("y,repeated", "a valid option"));
+
+  Argv argv{"test", "-x", "--repeated", "--existing"};
+  auto result = options.parse(argv.argc(), argv.argv());
+  CHECK(result.count("available") == 1);
+  CHECK(result.count("y") == 1);
+  CHECK(result.count("existing") == 1);
+}
+
 TEST_CASE("Default values", "[default]")
 {
   cxxopts::Options options("defaults", "has defaults");
