@@ -3039,6 +3039,19 @@ Options::help_one_group(const std::string& g) const
     return result;
   }
 
+  const auto hide_positional = [this](const HelpOptionDetails& option) {
+    if (m_show_positional)
+    {
+      return false;
+    }
+
+    const auto is_positional = [this](const std::string& name) {
+      return m_positional_set.count(name) != 0;
+    };
+    return (!option.s.empty() && is_positional(option.s)) ||
+      std::any_of(option.l.begin(), option.l.end(), is_positional);
+  };
+
   OptionHelp format;
 
   std::size_t longest = 0;
@@ -3050,9 +3063,7 @@ Options::help_one_group(const std::string& g) const
 
   for (const auto& o : group->second.options)
   {
-    if (o.l.size() &&
-        m_positional_set.find(o.l.front()) != m_positional_set.end() &&
-        !m_show_positional)
+    if (hide_positional(o))
     {
       continue;
     }
@@ -3073,9 +3084,7 @@ Options::help_one_group(const std::string& g) const
   auto fiter = format.begin();
   for (const auto& o : group->second.options)
   {
-    if (o.l.size() &&
-        m_positional_set.find(o.l.front()) != m_positional_set.end() &&
-        !m_show_positional)
+    if (hide_positional(o))
     {
       continue;
     }

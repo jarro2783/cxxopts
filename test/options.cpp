@@ -1819,6 +1819,46 @@ TEST_CASE("Ordering of multiple long options", "[help]")
   CHECK(help.find("--beta") != std::string::npos);
 }
 
+TEST_CASE("Positional options are hidden regardless of which alias selects them", "[help][positional]")
+{
+  struct TestCase
+  {
+    const char* names;
+    const char* positional;
+    const char* help_name;
+  };
+  const TestCase cases[] = {
+    {"i,input,source", "input", "--input"},
+    {"i,input,source", "source", "--input"},
+    {"i,input,source", "i", "--input"},
+    {"i", "i", "-i "},
+  };
+
+  for (const auto& test : cases)
+  {
+    CAPTURE(test.names);
+    CAPTURE(test.positional);
+    cxxopts::Options options("test");
+    options.add_options("Input")
+      (test.names, "Input file", cxxopts::value<std::string>())
+      ("v,verbose", "Verbose output");
+    options.positional_help("FILE");
+    options.parse_positional(test.positional);
+
+    const auto help = options.help({"Input"});
+    CHECK(help.find("test [OPTION...] FILE") != std::string::npos);
+    CHECK(help.find(test.help_name) == std::string::npos);
+    CHECK(help.find("--verbose") != std::string::npos);
+
+    Argv av({"test", "example.txt"});
+    const auto parsed = options.parse(av.argc(), av.argv());
+    CHECK(parsed[test.positional].as<std::string>() == "example.txt");
+
+    options.show_positional_help();
+    CHECK(options.help({"Input"}).find(test.help_name) != std::string::npos);
+  }
+}
+
 TEST_CASE("Help output wrapping", "[help]")
 {
   struct {
@@ -1832,6 +1872,7 @@ TEST_CASE("Help output wrapping", "[help]")
       "Basic test",
       cxxopts::Options("prog_abc", "This is a sample program for snake jazz")
         .positional_help("Positional help")
+        .show_positional_help()
         .custom_help("Custom help")
         .set_width(15),
       {{"o,opt", "Sample description"}},
