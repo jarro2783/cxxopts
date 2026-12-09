@@ -2247,13 +2247,6 @@ class Options
 
   private:
 
-  void
-  add_one_option
-  (
-    const std::string& option,
-    const std::shared_ptr<OptionDetails>& details
-  );
-
   String
   help_one_group(const std::string& group) const;
 
@@ -2988,16 +2981,31 @@ Options::add_option
   std::string arg_help
 )
 {
+  // Check every alias before registering the option. A later collision would
+  // otherwise leave earlier aliases registered without a help entry.
+  if (!s.empty() && m_options->count(s) != 0)
+  {
+    throw_or_mimic<exceptions::option_already_exists>(s);
+  }
+  for (auto name = l.begin(); name != l.end(); ++name)
+  {
+    if (m_options->count(*name) != 0 || (!s.empty() && *name == s) ||
+        std::find(l.begin(), name, *name) != name)
+    {
+      throw_or_mimic<exceptions::option_already_exists>(*name);
+    }
+  }
+
   auto stringDesc = toLocalString(std::move(desc));
   auto option = std::make_shared<OptionDetails>(s, l, stringDesc, value);
 
   if (!s.empty())
   {
-    add_one_option(s, option);
+    m_options->emplace(s, option);
   }
 
   for(const auto& long_name : l) {
-    add_one_option(long_name, option);
+    m_options->emplace(long_name, option);
   }
 
   //add the help details
@@ -3015,22 +3023,6 @@ Options::add_option
       std::move(arg_help),
       value->is_container(),
       value->is_boolean()});
-}
-
-inline
-void
-Options::add_one_option
-(
-  const std::string& option,
-  const std::shared_ptr<OptionDetails>& details
-)
-{
-  auto in = m_options->emplace(option, details);
-
-  if (!in.second)
-  {
-    throw_or_mimic<exceptions::option_already_exists>(option);
-  }
 }
 
 inline
