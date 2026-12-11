@@ -71,6 +71,4 @@ jobs:
       - name: Build
         run: cmake --build "${{github.workspace}}/build" --config $BUILD_TYPE
       - name: Test
-        run: |
-          ctest --test-dir build -C "$BUILD_TYPE" --output-on-failure --no-tests=error -R '^options(_no_regex)?$'
-          "build/test/$BUILD_TYPE/link_test.exe"
+        run: ctest --test-dir build -C "$BUILD_TYPE" --output-on-failure --no-tests=error
