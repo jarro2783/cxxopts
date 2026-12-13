@@ -97,6 +97,7 @@ endforeach()
 
 add_executable(link_test link_a.cpp link_b.cpp)
 target_link_libraries(link_test cxxopts)
+add_test(NAME link_test COMMAND link_test)
 
 if(("${CMAKE_CXX_COMPILER_ID}" MATCHES "Clang") AND ("${CMAKE_SYSTEM}" MATCHES "Linux"))
     add_executable(fuzzer fuzz.cpp)

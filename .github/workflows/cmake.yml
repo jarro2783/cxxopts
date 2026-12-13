@@ -71,5 +71,4 @@ jobs:
       - name: Build
         run: cmake --build "${{github.workspace}}/build" --config $BUILD_TYPE
       - name: Test
-        working-directory: ${{github.workspace}}/build/test
-        run: cd $BUILD_TYPE && ./link_test && ./options_test
+        run: ctest --test-dir build -C "$BUILD_TYPE" --output-on-failure --no-tests=error
