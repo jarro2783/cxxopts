@@ -329,6 +329,34 @@ list by default; call `options.show_positional_help()` to include them.
 For entirely custom help, handle `result.count("help")` in the same way but
 print your own text instead of calling `options.help()`.
 
+### Per-option help visibility
+
+Individual options can control which parts of their entry are printed. The
+methods are available on any `cxxopts::value<T>()`:
+
+```cpp
+options.add_options()
+    ("o,output", "Output file",
+      cxxopts::value<std::string>()
+        ->default_value("out.txt")
+        ->hide_default_in_help(), "PATH")
+    ("c,color", "Colorize output",
+      cxxopts::value<std::string>()->implicit_value("always")
+        ->hide_implicit_in_help())
+    ("f,format", "Output format",
+      cxxopts::value<std::string>()->hide_arg_in_help());
+```
+
+* `hide_arg_in_help()` removes the `ARG` placeholder from the option entry.
+  For an option with an implicit value this also removes the whole `[=...]`
+  block.
+* `hide_default_in_help()` removes the `(default: ...)` note.
+* `hide_implicit_in_help()` removes the `(=value)` part of an implicit value,
+  leaving `[=arg]`.
+
+Each method takes an optional `bool hide = true`, so for example
+`hide_default_in_help(false)` restores the default rendering.
+
 
 ## Example
 

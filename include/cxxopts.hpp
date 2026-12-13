@@ -375,6 +375,14 @@ enum class PositionalMode {
   Append
 };
 
+// Which parts of an option are rendered in the generated help output.
+struct HelpVisibility
+{
+  bool arg = true;
+  bool default_value = true;
+  bool implicit_value = true;
+};
+
 // some older versions of GCC warn under this warning
 CXXOPTS_IGNORE_WARNING("-Weffc++")
 class Value : public std::enable_shared_from_this<Value>
@@ -428,6 +436,21 @@ class Value : public std::enable_shared_from_this<Value>
 
   virtual std::shared_ptr<Value>
   disable_list_delimiter() = 0;
+
+  // Hide the "ARG" placeholder from the help output for this option.
+  virtual std::shared_ptr<Value>
+  hide_arg_in_help(bool hide = true) = 0;
+
+  // Hide the "(default: ...)" note from the help output for this option.
+  virtual std::shared_ptr<Value>
+  hide_default_in_help(bool hide = true) = 0;
+
+  // Hide the "(=value)" part of an implicit value in the help output.
+  virtual std::shared_ptr<Value>
+  hide_implicit_in_help(bool hide = true) = 0;
+
+  virtual HelpVisibility
+  help_visibility() const = 0;
 };
 
 CXXOPTS_DIAGNOSTIC_POP
@@ -1342,6 +1365,7 @@ class abstract_value : public Value
     m_default_value = rhs.m_default_value;
     m_implicit_value = rhs.m_implicit_value;
     m_parse_list_delimiter = rhs.m_parse_list_delimiter;
+    m_help = rhs.m_help;
   }
 
   void
@@ -1425,6 +1449,33 @@ class abstract_value : public Value
     return shared_from_this();
   }
 
+  std::shared_ptr<Value>
+  hide_arg_in_help(bool hide) override
+  {
+    m_help.arg = !hide;
+    return shared_from_this();
+  }
+
+  std::shared_ptr<Value>
+  hide_default_in_help(bool hide) override
+  {
+    m_help.default_value = !hide;
+    return shared_from_this();
+  }
+
+  std::shared_ptr<Value>
+  hide_implicit_in_help(bool hide) override
+  {
+    m_help.implicit_value = !hide;
+    return shared_from_this();
+  }
+
+  HelpVisibility
+  help_visibility() const override
+  {
+    return m_help;
+  }
+
   std::string
   get_default_value() const override
   {
@@ -1460,6 +1511,8 @@ class abstract_value : public Value
   bool m_default = false;
   bool m_implicit = false;
   bool m_parse_list_delimiter = true;
+
+  HelpVisibility m_help{};
 
   // NOTE: Only meaningful when m_implicit == true
   ImplicitArgPolicy m_implicit_arg_policy = ImplicitArgPolicy::Enabled;
@@ -1647,6 +1700,9 @@ struct HelpOptionDetails
   std::string arg_help;
   bool is_container;
   bool is_boolean;
+  bool show_arg;
+  bool show_default;
+  bool show_implicit;
 };
 
 struct HelpGroupDetails
@@ -2474,11 +2530,16 @@ format_option
 
   auto arg = !o.arg_help.empty() ? toLocalString(o.arg_help) : "arg";
 
-  if (!o.is_boolean)
+  if (!o.is_boolean && o.show_arg)
   {
     if (o.has_implicit)
     {
-      result += " [=" + arg + "(=" + toLocalString(o.implicit_value) + ")]";
+      result += " [=" + arg;
+      if (o.show_implicit)
+      {
+        result += "(=" + toLocalString(o.implicit_value) + ")";
+      }
+      result += "]";
     }
     else
     {
@@ -2500,7 +2561,8 @@ format_description
 {
   auto desc = o.desc;
 
-  if (o.has_default && (!o.is_boolean || o.default_value != "false"))
+  if (o.show_default && o.has_default &&
+      (!o.is_boolean || o.default_value != "false"))
   {
     if(!o.default_value.empty())
     {
@@ -3020,12 +3082,16 @@ Options::add_option
 
   auto& options = m_help[group];
 
+  const auto visibility = value->help_visibility();
   options.options.emplace_back(HelpOptionDetails{s, l, stringDesc,
       value->has_default(), value->get_default_value(),
       value->has_implicit(), value->get_implicit_value(),
       std::move(arg_help),
       value->is_container(),
-      value->is_boolean()});
+      value->is_boolean(),
+      visibility.arg,
+      visibility.default_value,
+      visibility.implicit_value});
 }
 
 inline
