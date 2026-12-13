@@ -1849,6 +1849,64 @@ TEST_CASE("Ordering of multiple long options", "[help]")
   CHECK(help.find("--beta") != std::string::npos);
 }
 
+TEST_CASE("Help visibility", "[help]")
+{
+  cxxopts::Options options("prog", "Help visibility");
+  options.add_options()
+    ("a,all", "shown normally",
+      cxxopts::value<std::string>()->default_value("dflt"), "FILE")
+    ("b,nodefault", "hidden default",
+      cxxopts::value<std::string>()->default_value("dflt")->hide_default_in_help(),
+      "FILE")
+    ("c,noarg", "hidden arg",
+      cxxopts::value<std::string>()->hide_arg_in_help(), "FILE")
+    ("d,noimplicit", "hidden implicit",
+      cxxopts::value<std::string>()->implicit_value("imp")->hide_implicit_in_help())
+    ("e,reshow", "arg shown again",
+      cxxopts::value<std::string>()->hide_arg_in_help()
+        ->hide_arg_in_help(false), "FILE")
+    ("t,truthy", "bool default hidden",
+      cxxopts::value<bool>()->default_value("true")->hide_default_in_help());
+
+  const auto help = options.help();
+
+  SECTION("the argument and default are shown by default")
+  {
+    CHECK(help.find("--all FILE") != std::string::npos);
+    CHECK(help.find("shown normally (default: dflt)") != std::string::npos);
+  }
+
+  SECTION("hiding the default keeps the rest of the description")
+  {
+    CHECK(help.find("hidden default (default: dflt)") == std::string::npos);
+    CHECK(help.find("hidden default") != std::string::npos);
+    CHECK(help.find("--nodefault FILE") != std::string::npos);
+  }
+
+  SECTION("hiding the argument removes the placeholder")
+  {
+    CHECK(help.find("--noarg FILE") == std::string::npos);
+    CHECK(help.find("hidden arg") != std::string::npos);
+  }
+
+  SECTION("hiding the implicit value keeps the argument placeholder")
+  {
+    CHECK(help.find("[=arg(=imp)]") == std::string::npos);
+    CHECK(help.find("--noimplicit [=arg]") != std::string::npos);
+  }
+
+  SECTION("hiding can be undone")
+  {
+    CHECK(help.find("--reshow FILE") != std::string::npos);
+  }
+
+  SECTION("boolean defaults can be hidden too")
+  {
+    CHECK(help.find("bool default hidden (default: true)") == std::string::npos);
+    CHECK(help.find("bool default hidden") != std::string::npos);
+  }
+}
+
 TEST_CASE("Help output wrapping", "[help]")
 {
   struct {
