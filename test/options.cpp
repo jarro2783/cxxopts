@@ -132,6 +132,24 @@ TEST_CASE("Long options do not create an empty alias", "[options][alias]")
   CHECK_THROWS_AS(result[""], cxxopts::exceptions::requested_option_not_present);
 }
 
+TEST_CASE("Parse result outlives the options object", "[options][lifetime]")
+{
+  Argv argv({"tester"});
+
+  cxxopts::ParseResult result;
+
+  {
+    cxxopts::Options options("tester");
+    options.add_options()
+      ("f,foo", "An integer", cxxopts::value<int>());
+
+    result = options.parse(argv.argc(), argv.argv());
+  }
+
+  CHECK(result.count("foo") == 0);
+  CHECK_THROWS_AS(result["foo"].as<int>(), cxxopts::exceptions::option_has_no_value);
+}
+
 TEST_CASE("Basic options", "[options]")
 {
 
