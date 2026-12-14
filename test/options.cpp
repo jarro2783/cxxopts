@@ -1818,6 +1818,23 @@ TEST_CASE("No Options help", "[options]")
   CHECK(options.help().find("test <posArg1>...<posArgN>") != std::string::npos);
 }
 
+TEST_CASE("Help without usage", "[help]")
+{
+  cxxopts::Options options("test", "Help without usage");
+  options.positional_help("<files>")
+    .add_options()
+      ("f,file", "File name", cxxopts::value<std::string>())
+      ("positional", "", cxxopts::value<std::vector<std::string>>());
+
+  options.parse_positional({"positional"});
+
+  CHECK(options.help().find("test [OPTION...] <files>") != std::string::npos);
+  CHECK(options.help({}, false) ==
+    "Help without usage\n"
+    "\n"
+    "  -f, --file arg  File name\n");
+}
+
 TEST_CASE("Ordering of multiple long options", "[help]")
 {
   cxxopts::Options options("test", "Ordering of multiple long options");
