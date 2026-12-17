@@ -2819,7 +2819,14 @@ OptionParser::parse(int argc, const char* const* argv)
           {
             if (m_allow_unrecognised)
             {
-              unmatched.push_back(std::string("-") + s[i]);
+              if (argu_desc.set_value && i + 1 == s.size())
+              {
+                unmatched.push_back(std::string("-") + s[i] + "=" + argu_desc.value);
+              }
+              else
+              {
+                unmatched.push_back(std::string("-") + s[i]);
+              }
               continue;
             }
             //error
