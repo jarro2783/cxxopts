@@ -1239,6 +1239,30 @@ TEST_CASE("Special floating point values", "[options]")
   CHECK(std::isnan(positional[1]));
 }
 
+TEST_CASE("Subnormal floating point values", "[options]")
+{
+  cxxopts::Options options("parses_subnormal_floats", "parses subnormal floats correctly");
+  options.add_options()
+    ("double", "Double precision", cxxopts::value<double>())
+    ("positional", "Floats", cxxopts::value<std::vector<float>>());
+
+  Argv av({"subnormal_floats", "--double", "5e-324", "--", "1e-45", "-1e-45"});
+
+  auto** argv = av.argv();
+  auto argc = av.argc();
+
+  options.parse_positional("positional");
+  auto result = options.parse(argc, argv);
+
+  CHECK(result["double"].as<double>() ==
+        (std::numeric_limits<double>::denorm_min)());
+
+  auto& positional = result["positional"].as<std::vector<float>>();
+  REQUIRE(positional.size() == 2);
+  CHECK(positional[0] == (std::numeric_limits<float>::denorm_min)());
+  CHECK(positional[1] == -(std::numeric_limits<float>::denorm_min)());
+}
+
 TEST_CASE("Invalid floats", "[options]")
 {
   cxxopts::Options options("invalid_floats", "rejects invalid floats");
@@ -1246,7 +1270,7 @@ TEST_CASE("Invalid floats", "[options]")
     ("positional", "Floats", cxxopts::value<std::vector<float>>());
 
   options.parse_positional("positional");
-  for (const auto invalid : {"abc", "2.5typo", "nanXYZ"})
+  for (const auto invalid : {"abc", "2.5typo", "nanXYZ", "1e39", "-1e39", "1e-999"})
   {
     Argv av({"floats", "--", invalid});
 
