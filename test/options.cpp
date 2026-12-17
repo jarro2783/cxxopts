@@ -1444,6 +1444,30 @@ TEST_CASE("Unrecognised options", "[options]") {
   }
 }
 
+TEST_CASE("Unrecognised short options preserve explicit values", "[options][unmatched]") {
+  const char* arguments[] = {"-q=red", "-q=", "-q=a=b"};
+
+  for (const auto* argument : arguments) {
+    SECTION(argument) {
+      cxxopts::Options options("unknown_short_values");
+      options.add_options()
+        ("s,short", "A short flag")
+        ("o,output", "Output file", cxxopts::value<std::string>());
+      options.allow_unrecognised_options();
+
+      Argv av({"unknown_short_values", argument, "--color=red",
+               "-su", "-o=out.txt", "tail"});
+      const auto result = options.parse(av.argc(), av.argv());
+
+      CHECK((result.unmatched() == std::vector<std::string>{
+        argument, "--color=red", "-u", "tail"}));
+      CHECK(result.count("short") == 1);
+      CHECK(result["short"].as<bool>());
+      CHECK(result["output"].as<std::string>() == "out.txt");
+    }
+  }
+}
+
 TEST_CASE("Allow bad short syntax", "[options]") {
   cxxopts::Options options("unknown_options", " - test unknown options");
 
