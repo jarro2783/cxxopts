@@ -18,3 +18,16 @@ cc_test(
     defines = ["CXXOPTS_NO_REGEX"],
     deps = ["//:cxxopts"],
 )
+
+cc_test(
+    name = "locale",
+    srcs = ["locale.cpp"],
+    deps = ["//:cxxopts"],
+)
+
+cc_test(
+    name = "locale_no_regex",
+    srcs = ["locale.cpp"],
+    defines = ["CXXOPTS_NO_REGEX"],
+    deps = ["//:cxxopts"],
+)

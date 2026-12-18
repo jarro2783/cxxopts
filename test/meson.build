@@ -60,6 +60,29 @@ test(
   )
 )
 
+test(
+  'locale',
+  executable(
+    'locale_test',
+    'locale.cpp',
+    dependencies : dep_icu,
+    include_directories : inc,
+    override_options : version
+  )
+)
+
+test(
+  'locale_no_regex',
+  executable(
+    'locale_test_noregex',
+    'locale.cpp',
+    cpp_args : ['-DCXXOPTS_NO_REGEX'],
+    dependencies : dep_icu,
+    include_directories : inc,
+    override_options : version
+  )
+)
+
 if cpp.get_id() in ['gcc', 'clang']
   test(
     'options_no_exceptions',

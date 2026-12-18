@@ -820,8 +820,14 @@ inline ArguDesc ParseArgument(const char *arg, bool &matched)
 
 namespace {
 
-#define CXXOPTS_RE_NAME_START "[^-=,[:space:][:cntrl:]]"
-#define CXXOPTS_RE_NAME_CHAR "[^=,[:space:][:cntrl:]]"
+// [[:space:]] and [[:cntrl:]] are resolved against the locale the regex holds,
+// which is whichever one was global when the pattern was compiled, so spell out
+// the classic-locale members of those classes instead: 0x00-0x20 covers both
+// the control characters below space and space itself, and 0x7f is DEL. This is
+// the set the CXXOPTS_NO_REGEX validators exclude via std::locale::classic().
+#define CXXOPTS_RE_NAME_RESERVED "\\x00-\\x20\\x7f"
+#define CXXOPTS_RE_NAME_START "[^-=," CXXOPTS_RE_NAME_RESERVED "]"
+#define CXXOPTS_RE_NAME_CHAR "[^=," CXXOPTS_RE_NAME_RESERVED "]"
 #define CXXOPTS_RE_NAME CXXOPTS_RE_NAME_START CXXOPTS_RE_NAME_CHAR "*"
 #define CXXOPTS_RE_LONG_NAME CXXOPTS_RE_NAME_START CXXOPTS_RE_NAME_CHAR "+"
 #define CXXOPTS_RE_SHORT_NAME CXXOPTS_RE_NAME_START
@@ -857,6 +863,7 @@ const char* const option_specifier_pattern =
 CXXOPTS_LINKONCE
 const char* const option_specifier_separator_pattern = ", *";
 
+#undef CXXOPTS_RE_NAME_RESERVED
 #undef CXXOPTS_RE_NAME_START
 #undef CXXOPTS_RE_NAME_CHAR
 #undef CXXOPTS_RE_NAME
