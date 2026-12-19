@@ -825,6 +825,10 @@ namespace {
 #define CXXOPTS_RE_NAME CXXOPTS_RE_NAME_START CXXOPTS_RE_NAME_CHAR "*"
 #define CXXOPTS_RE_LONG_NAME CXXOPTS_RE_NAME_START CXXOPTS_RE_NAME_CHAR "+"
 #define CXXOPTS_RE_SHORT_NAME CXXOPTS_RE_NAME_START
+// An option value is arbitrary argument text, but ECMAScript "." does not
+// match the line terminators \n and \r. Match any byte but NUL instead, which
+// a NUL terminated argv entry can never hold.
+#define CXXOPTS_RE_VALUE "[^\\x00]*"
 
 CXXOPTS_LINKONCE
 const char* const integer_pattern =
@@ -837,7 +841,7 @@ const char* const falsy_pattern =
   "(f|F)(alse)?|0";
 CXXOPTS_LINKONCE
 const char* const option_pattern =
-  "--(" CXXOPTS_RE_LONG_NAME ")(=(.*))?|-(" CXXOPTS_RE_SHORT_NAME ")((=(.*))|(.*))";
+  "--(" CXXOPTS_RE_LONG_NAME ")(=(" CXXOPTS_RE_VALUE "))?|-(" CXXOPTS_RE_SHORT_NAME ")((=(" CXXOPTS_RE_VALUE "))|(" CXXOPTS_RE_VALUE "))";
 // <-------Long Option--------------->  <-------------Short Option--------------->
 // Groups :
 //   <---------1--------------><--2-->   <-----------4-------------><-----5------>
@@ -862,6 +866,7 @@ const char* const option_specifier_separator_pattern = ", *";
 #undef CXXOPTS_RE_NAME
 #undef CXXOPTS_RE_LONG_NAME
 #undef CXXOPTS_RE_SHORT_NAME
+#undef CXXOPTS_RE_VALUE
 
 } // namespace
 
