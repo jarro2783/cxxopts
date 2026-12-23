@@ -27,6 +27,17 @@ target_link_libraries(options_test_noregex cxxopts)
 target_compile_definitions(options_test_noregex PRIVATE CXXOPTS_NO_REGEX)
 add_test(options_no_regex options_test_noregex)
 
+# Parsing must not follow the global locale, so run this one in its own binary
+# where the locale is replaced before any option is added.
+add_executable(locale_test locale.cpp)
+target_link_libraries(locale_test cxxopts)
+add_test(locale locale_test)
+
+add_executable(locale_test_noregex locale.cpp)
+target_link_libraries(locale_test_noregex cxxopts)
+target_compile_definitions(locale_test_noregex PRIVATE CXXOPTS_NO_REGEX)
+add_test(locale_no_regex locale_test_noregex)
+
 # The exception-based Catch tests cannot exercise exit-on-error mode. Build
 # standalone smoke tests with compiler exception support disabled instead.
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
