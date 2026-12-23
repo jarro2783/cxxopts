@@ -1019,7 +1019,17 @@ floating_point_parser(const std::string& text, T& value, T (*parser)(const char*
   errno = 0;
   const auto result = parser(text.c_str(), &end);
 
-  if (end == text.c_str() || errno == ERANGE || *end != '\0')
+  // The C parsers set ERANGE both for overflow and for underflow to a
+  // subnormal result. A subnormal result is representable, so only reject
+  // ERANGE when the magnitude is not: overflow gives an infinite or
+  // maximum-magnitude result, and underflow past the smallest subnormal
+  // gives zero.
+  const bool out_of_range = errno == ERANGE &&
+    (result == T(0) ||
+     result >= (std::numeric_limits<T>::max)() ||
+     result <= -(std::numeric_limits<T>::max)());
+
+  if (end == text.c_str() || out_of_range || *end != '\0')
   {
     throw_or_mimic<exceptions::incorrect_argument_type>(text);
   }
