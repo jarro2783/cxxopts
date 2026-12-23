@@ -352,6 +352,24 @@ TEST_CASE("Providing options values via equal sign", "[options]")
       {{"o", ""}},
       false
     },
+    {
+      "Long value with a newline",
+      Argv{"test_equal_sign", "--option=line1\nline2"},
+      {{"o", "line1\nline2"}},
+      false
+    },
+    {
+      "Short value with = and a carriage return",
+      Argv{"test_equal_sign", "-o=line1\rline2"},
+      {{"o", "line1\rline2"}},
+      false
+    },
+    {
+      "Short grouped value with a newline",
+      Argv{"test_equal_sign", "-oline1\nline2"},
+      {{"o", "line1\nline2"}},
+      false
+    },
   };
 
   for(const auto& tc : tests) {
