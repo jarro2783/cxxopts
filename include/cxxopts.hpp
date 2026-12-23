@@ -2907,23 +2907,6 @@ OptionParser::parse(int argc, const char* const* argv)
     ++current;
   }
 
-  for (auto& opt : m_options)
-  {
-    auto& detail = opt.second;
-    const auto& value = detail->value();
-
-    auto& store = m_parsed[detail->hash()];
-
-    if (value.has_default()) {
-      if (!store.count() && !store.has_default()) {
-        parse_default(detail);
-      }
-    }
-    else {
-      parse_no_value(detail);
-    }
-  }
-
   if (consume_remaining)
   {
     while (current < argc)
@@ -2938,6 +2921,28 @@ OptionParser::parse(int argc, const char* const* argv)
     while (current != argc) {
       unmatched.emplace_back(argv[current]);
       ++current;
+    }
+  }
+
+  // Apply default values only after every positional argument has been
+  // consumed, including those following a "--" separator. Applying them
+  // earlier would add the default to a container positional that was in
+  // fact specified after "--", and would report such options as having
+  // taken their default value.
+  for (auto& opt : m_options)
+  {
+    auto& detail = opt.second;
+    const auto& value = detail->value();
+
+    auto& store = m_parsed[detail->hash()];
+
+    if (value.has_default()) {
+      if (!store.count() && !store.has_default()) {
+        parse_default(detail);
+      }
+    }
+    else {
+      parse_no_value(detail);
     }
   }
 

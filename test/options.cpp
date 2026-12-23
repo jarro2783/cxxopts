@@ -620,6 +620,46 @@ TEST_CASE("Positional with empty arguments", "[positional]") {
   REQUIRE(actual == expected);
 }
 
+TEST_CASE("Positional defaults after separator", "[positional]") {
+  cxxopts::Options options("positional_defaults_after_separator",
+                           "positional defaults after separator");
+  options.add_options()
+      ("name", "Name",
+       cxxopts::value<std::string>()->default_value("fallback"))
+      ("files", "Files",
+       cxxopts::value<std::vector<std::string>>()
+           ->default_value("default.txt"))
+      ;
+
+  options.parse_positional({"name", "files"});
+
+  SECTION("Values after the separator replace the defaults") {
+    Argv av({"tester", "--", "alice", "a.txt", "b.txt"});
+
+    auto result = options.parse(av.argc(), av.argv());
+
+    CHECK(result["name"].as<std::string>() == "alice");
+    CHECK(!result["name"].has_default());
+    CHECK((result["files"].as<std::vector<std::string>>() ==
+           std::vector<std::string>{"a.txt", "b.txt"}));
+    CHECK(!result["files"].has_default());
+    CHECK(result.defaults().empty());
+  }
+
+  SECTION("Defaults still apply when no positional value is given") {
+    Argv av({"tester", "--"});
+
+    auto result = options.parse(av.argc(), av.argv());
+
+    CHECK(result["name"].as<std::string>() == "fallback");
+    CHECK(result["name"].has_default());
+    CHECK((result["files"].as<std::vector<std::string>>() ==
+           std::vector<std::string>{"default.txt"}));
+    CHECK(result["files"].has_default());
+    CHECK(result.defaults().size() == 2);
+  }
+}
+
 TEST_CASE("Positional with list delimiter", "[positional]") {
   std::string single;
   std::vector<std::string> positional;
