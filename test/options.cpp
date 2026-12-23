@@ -1442,6 +1442,14 @@ TEST_CASE("Unrecognised options", "[options]") {
     auto& unmatched = result.unmatched();
     CHECK((unmatched == std::vector<std::string>{"--unknown", "-u", "--another_unknown", "-a"}));
   }
+
+  SECTION("Unrecognised short option keeps its explicit value") {
+    options.allow_unrecognised_options();
+    Argv av2({"unknown_options", "-q=red", "--color=red", "-x=", "-y=a=b"});
+    auto result = options.parse(av2.argc(), av2.argv());
+    auto& unmatched = result.unmatched();
+    CHECK((unmatched == std::vector<std::string>{"-q=red", "--color=red", "-x=", "-y=a=b"}));
+  }
 }
 
 TEST_CASE("Allow bad short syntax", "[options]") {
