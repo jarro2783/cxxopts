@@ -1,5 +1,6 @@
 #include "catch.hpp"
 #include <cmath>
+#include <complex>
 #include <iostream>
 
 #include <initializer_list>
@@ -1255,6 +1256,33 @@ TEST_CASE("Invalid floats", "[options]")
 
     CHECK_THROWS_AS(options.parse(argc, argv), cxxopts::exceptions::incorrect_argument_type);
   }
+}
+
+TEST_CASE("Invalid custom type values", "[options]")
+{
+  // Types without a dedicated parser go through operator>>; trailing
+  // characters after the value must be rejected, not ignored.
+  for (const auto invalid : {"(1,2)garbage", "(1,2) 3", "1abc"})
+  {
+    cxxopts::Options options("invalid_custom", "rejects trailing characters");
+    options.add_options()
+      ("complex", "Complex", cxxopts::value<std::complex<double>>());
+
+    Argv av({"custom", "--complex", invalid});
+
+    auto** argv = av.argv();
+    auto argc = av.argc();
+
+    CHECK_THROWS_AS(options.parse(argc, argv), cxxopts::exceptions::incorrect_argument_type);
+  }
+
+  cxxopts::Options options("valid_custom", "accepts exact values");
+  options.add_options()
+    ("complex", "Complex", cxxopts::value<std::complex<double>>());
+
+  Argv av({"custom", "--complex", "(1,2)"});
+  auto result = options.parse(av.argc(), av.argv());
+  CHECK(result["complex"].as<std::complex<double>>() == std::complex<double>(1, 2));
 }
 
 TEST_CASE("Invalid integers", "[integer]") {
