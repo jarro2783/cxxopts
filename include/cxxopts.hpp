@@ -1128,6 +1128,12 @@ void stringstream_parser(const std::string& text, T& value)
   if (!in) {
     throw_or_mimic<exceptions::incorrect_argument_type>(text);
   }
+  // Reject trailing characters, as the integer and floating-point
+  // parsers do: "(1,2)garbage" must not parse as a valid value.
+  in >> std::ws;
+  if (!in.eof()) {
+    throw_or_mimic<exceptions::incorrect_argument_type>(text);
+  }
 }
 
 template <typename T,
