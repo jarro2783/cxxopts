@@ -646,7 +646,7 @@ inline IntegerDesc SplitInteger(const std::string &text)
     pdata += 1;
     desc.negative = "-";
   }
-  if (strncmp(pdata, "0x", 2) == 0)
+  if (pdata[0] == '0' && (pdata[1] == 'x' || pdata[1] == 'X'))
   {
     pdata += 2;
     desc.base = "0x";
@@ -828,7 +828,7 @@ namespace {
 
 CXXOPTS_LINKONCE
 const char* const integer_pattern =
-  "(-)?(0x)?([0-9a-zA-Z]+)|((0x)?0)";
+  "(-)?(0[xX])?([0-9a-zA-Z]+)|((0[xX])?0)";
 CXXOPTS_LINKONCE
 const char* const truthy_pattern =
   "(t|T)(rue)?|1";
