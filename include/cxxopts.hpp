@@ -1185,6 +1185,15 @@ parse_value(const std::string& text, long double& value)
   detail::floating_point_parser(text, value, std::strtold);
 }
 
+#ifdef CXXOPTS_HAS_FILESYSTEM
+inline
+void
+parse_value(const std::string& text, std::filesystem::path& value)
+{
+  value.assign(text);
+}
+#endif
+
 // The fallback parser. It uses the stringstream parser to parse all types
 // that have not been overloaded explicitly.  It has to be placed in the
 // source code before all other more specialized templates.
@@ -1204,15 +1213,6 @@ parse_value(const std::string& text, std::optional<T>& value)
   T result;
   parse_value(text, result);
   value = std::move(result);
-}
-#endif
-
-#ifdef CXXOPTS_HAS_FILESYSTEM
-inline
-void
-parse_value(const std::string& text, std::filesystem::path& value)
-{
-  value.assign(text);
 }
 #endif
 

@@ -1413,6 +1413,23 @@ TEST_CASE("std::filesystem::path", "[path]") {
 }
 #endif
 
+#if defined(CXXOPTS_HAS_OPTIONAL) && defined(CXXOPTS_HAS_FILESYSTEM)
+TEST_CASE("Optional paths preserve spaces", "[optional][path]")
+{
+  using OptionalPath = std::optional<std::filesystem::path>;
+  cxxopts::Options options("path");
+  options.add_options()
+    ("input", "Input file", cxxopts::value<OptionalPath>());
+
+  Argv av({"path", "--input", "Hello World.txt"});
+  auto result = options.parse(av.argc(), av.argv());
+
+  const auto& path = result["input"].as<OptionalPath>();
+  REQUIRE(path.has_value());
+  CHECK(*path == "Hello World.txt");
+}
+#endif
+
 TEST_CASE("Unrecognised options", "[options]") {
   cxxopts::Options options("unknown_options", " - test unknown options");
 
