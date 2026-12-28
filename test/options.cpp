@@ -132,6 +132,32 @@ TEST_CASE("Long options do not create an empty alias", "[options][alias]")
   CHECK_THROWS_AS(result[""], cxxopts::exceptions::requested_option_not_present);
 }
 
+TEST_CASE("Copied options keep independent registrations", "[options][identity]")
+{
+  cxxopts::Options base("tester", "base options");
+  base.add_options()("v,verbose", "Verbose output");
+
+  std::string copy_only = "unset";
+  cxxopts::Options copy = base;
+  copy.add_options()
+    ("secret", "Only on the copy", cxxopts::value<std::string>(copy_only));
+
+  CHECK(copy.help().find("--secret") != std::string::npos);
+  CHECK(base.help().find("--secret") == std::string::npos);
+
+  Argv on_base({"tester", "--secret=leaked"});
+  CHECK_THROWS_AS(base.parse(on_base.argc(), on_base.argv()),
+    cxxopts::exceptions::no_such_option);
+  CHECK(copy_only == "unset");
+
+  REQUIRE_NOTHROW(base.add_options()("secret", "Now on the original"));
+
+  Argv on_copy({"tester", "--secret=kept"});
+  const auto result = copy.parse(on_copy.argc(), on_copy.argv());
+  CHECK(result.count("secret") == 1);
+  CHECK(copy_only == "kept");
+}
+
 TEST_CASE("Basic options", "[options]")
 {
 

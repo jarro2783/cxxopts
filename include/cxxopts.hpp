@@ -2122,7 +2122,6 @@ class Options
   , m_allow_unrecognised(false)
   , m_width(76)
   , m_tab_expansion(false)
-  , m_options(std::make_shared<OptionMap>())
   {
   }
 
@@ -2269,7 +2268,7 @@ class Options
   std::size_t m_width;
   bool m_tab_expansion;
 
-  std::shared_ptr<OptionMap> m_options;
+  OptionMap m_options{};
   std::vector<std::string> m_positional{};
   std::unordered_set<std::string> m_positional_set{};
 
@@ -2761,7 +2760,7 @@ inline
 ParseResult
 Options::parse(int argc, const char* const* argv)
 {
-  OptionParser parser(*m_options, m_positional, m_allow_unrecognised);
+  OptionParser parser(m_options, m_positional, m_allow_unrecognised);
 
   return parser.parse(argc, argv);
 }
@@ -2992,13 +2991,13 @@ Options::add_option
 {
   // Check every alias before registering the option. A later collision would
   // otherwise leave earlier aliases registered without a help entry.
-  if (!s.empty() && m_options->count(s) != 0)
+  if (!s.empty() && m_options.count(s) != 0)
   {
     throw_or_mimic<exceptions::option_already_exists>(s);
   }
   for (auto name = l.begin(); name != l.end(); ++name)
   {
-    if (m_options->count(*name) != 0 || (!s.empty() && *name == s) ||
+    if (m_options.count(*name) != 0 || (!s.empty() && *name == s) ||
         std::find(l.begin(), name, *name) != name)
     {
       throw_or_mimic<exceptions::option_already_exists>(*name);
@@ -3010,11 +3009,11 @@ Options::add_option
 
   if (!s.empty())
   {
-    m_options->emplace(s, option);
+    m_options.emplace(s, option);
   }
 
   for(const auto& long_name : l) {
-    m_options->emplace(long_name, option);
+    m_options.emplace(long_name, option);
   }
 
   //add the help details
