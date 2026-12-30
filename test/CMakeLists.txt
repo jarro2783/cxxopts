@@ -22,7 +22,7 @@ add_executable(options_test main.cpp options.cpp)
 target_link_libraries(options_test cxxopts)
 add_test(options options_test)
 
-add_executable(options_test_noregex main.cpp options.cpp)
+add_executable(options_test_noregex main.cpp options.cpp no_regex_macro.cpp)
 target_link_libraries(options_test_noregex cxxopts)
 target_compile_definitions(options_test_noregex PRIVATE CXXOPTS_NO_REGEX)
 add_test(options_no_regex options_test_noregex)
