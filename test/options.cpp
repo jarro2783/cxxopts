@@ -1413,6 +1413,27 @@ TEST_CASE("std::filesystem::path", "[path]") {
 }
 #endif
 
+#ifdef CXXOPTS_HAS_OPTIONAL
+TEST_CASE("Optional uses the parser of its value type", "[optional]")
+{
+  cxxopts::Options options("optional");
+  options.add_options()
+    ("sep", "Separator", cxxopts::value<std::optional<char>>())
+    ("list", "List", cxxopts::value<std::optional<std::vector<int>>>());
+
+  Argv av({"optional", "--sep", " ", "--list", "1,2"});
+  auto result = options.parse(av.argc(), av.argv());
+
+  CHECK(result["sep"].as<std::optional<char>>() == ' ');
+  CHECK(result["list"].as<std::optional<std::vector<int>>>() ==
+        std::vector<int>{1, 2});
+
+  Argv invalid({"optional", "--sep", "ab"});
+  CHECK_THROWS_AS(options.parse(invalid.argc(), invalid.argv()),
+                  cxxopts::exceptions::incorrect_argument_type);
+}
+#endif
+
 TEST_CASE("Unrecognised options", "[options]") {
   cxxopts::Options options("unknown_options", " - test unknown options");
 
