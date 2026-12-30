@@ -2990,30 +2990,44 @@ Options::add_option
   std::string arg_help
 )
 {
+  // An empty long name means the option has none, the same way an empty short
+  // name does. Registering it would make the empty string an alias of the
+  // option and the name that essential_name() reports for it.
+  OptionNames long_names;
+  long_names.reserve(l.size());
+  for (const auto& name : l)
+  {
+    if (!name.empty())
+    {
+      long_names.push_back(name);
+    }
+  }
+
   // Check every alias before registering the option. A later collision would
   // otherwise leave earlier aliases registered without a help entry.
   if (!s.empty() && m_options->count(s) != 0)
   {
     throw_or_mimic<exceptions::option_already_exists>(s);
   }
-  for (auto name = l.begin(); name != l.end(); ++name)
+  for (auto name = long_names.begin(); name != long_names.end(); ++name)
   {
     if (m_options->count(*name) != 0 || (!s.empty() && *name == s) ||
-        std::find(l.begin(), name, *name) != name)
+        std::find(long_names.begin(), name, *name) != name)
     {
       throw_or_mimic<exceptions::option_already_exists>(*name);
     }
   }
 
   auto stringDesc = toLocalString(std::move(desc));
-  auto option = std::make_shared<OptionDetails>(s, l, stringDesc, value);
+  auto option =
+    std::make_shared<OptionDetails>(s, long_names, stringDesc, value);
 
   if (!s.empty())
   {
     m_options->emplace(s, option);
   }
 
-  for(const auto& long_name : l) {
+  for(const auto& long_name : long_names) {
     m_options->emplace(long_name, option);
   }
 
@@ -3026,7 +3040,7 @@ Options::add_option
 
   auto& options = m_help[group];
 
-  options.options.emplace_back(HelpOptionDetails{s, l, stringDesc,
+  options.options.emplace_back(HelpOptionDetails{s, long_names, stringDesc,
       value->has_default(), value->get_default_value(),
       value->has_implicit(), value->get_implicit_value(),
       std::move(arg_help),
