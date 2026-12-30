@@ -1196,17 +1196,6 @@ parse_value(const std::string& text, T& value) {
   stringstream_parser(text, value);
 }
 
-#ifdef CXXOPTS_HAS_OPTIONAL
-template <typename T>
-void
-parse_value(const std::string& text, std::optional<T>& value)
-{
-  T result;
-  parse_value(text, result);
-  value = std::move(result);
-}
-#endif
-
 #ifdef CXXOPTS_HAS_FILESYSTEM
 inline
 void
@@ -1242,6 +1231,18 @@ parse_value(const std::string& text, std::vector<T>& value)
     add_value(token, value);
   }
 }
+
+// Declared after the other overloads so that T can use any of them.
+#ifdef CXXOPTS_HAS_OPTIONAL
+template <typename T>
+void
+parse_value(const std::string& text, std::optional<T>& value)
+{
+  T result;
+  parse_value(text, result);
+  value = std::move(result);
+}
+#endif
 
 template <typename T>
 void
