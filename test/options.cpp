@@ -1009,6 +1009,47 @@ TEST_CASE("Disabled list delimiter applies to default values", "[default]")
   CHECK(locations[0] == "new,jersey");
 }
 
+TEST_CASE("List delimiter keeps the empty element after a trailing delimiter",
+          "[options]")
+{
+  cxxopts::Options options("tester");
+
+  options.add_options()
+    ("names", "Names", cxxopts::value<std::vector<std::string>>())
+    ("numbers", "Numbers", cxxopts::value<std::vector<int>>());
+
+  SECTION("Trailing delimiter in a string list") {
+    Argv argv({"tester", "--names=a,"});
+    auto result = options.parse(argv.argc(), argv.argv());
+    const auto names = result["names"].as<std::vector<std::string>>();
+    REQUIRE(names.size() == 2);
+    CHECK(names[0] == "a");
+    CHECK(names[1] == "");
+  }
+
+  SECTION("Only a delimiter in a string list") {
+    Argv argv({"tester", "--names=,"});
+    auto result = options.parse(argv.argc(), argv.argv());
+    const auto names = result["names"].as<std::vector<std::string>>();
+    REQUIRE(names.size() == 2);
+    CHECK(names[0] == "");
+    CHECK(names[1] == "");
+  }
+
+  SECTION("Empty list stays empty") {
+    Argv argv({"tester", "--names="});
+    auto result = options.parse(argv.argc(), argv.argv());
+    CHECK(result["names"].as<std::vector<std::string>>().empty());
+  }
+
+  SECTION("Trailing delimiter in a numeric list is rejected like a "
+          "leading or doubled one") {
+    Argv argv({"tester", "--numbers=1,2,"});
+    CHECK_THROWS_AS(options.parse(argv.argc(), argv.argv()),
+                    cxxopts::exceptions::incorrect_argument_type);
+  }
+}
+
 
 TEST_CASE("Parse into a reference", "[reference]")
 {

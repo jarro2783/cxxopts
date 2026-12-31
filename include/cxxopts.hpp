@@ -1236,10 +1236,22 @@ parse_value(const std::string& text, std::vector<T>& value)
   if (text.empty()) {
     return;
   }
-  std::stringstream in(text);
-  std::string token;
-  while(!in.eof() && std::getline(in, token, CXXOPTS_VECTOR_DELIMITER)) {
-    add_value(token, value);
+  // Split manually rather than with std::getline: getline stops at the
+  // end of the stream, so a trailing delimiter would silently drop the
+  // final empty element that a leading or doubled delimiter preserves.
+  std::string::size_type start = 0;
+  while (true) {
+    const auto pos = text.find(CXXOPTS_VECTOR_DELIMITER, start);
+    if (pos == std::string::npos) {
+      add_value(text.substr(start), value);
+      break;
+    }
+    add_value(text.substr(start, pos - start), value);
+    start = pos + 1;
+    if (start == text.size()) {
+      add_value(std::string{}, value);
+      break;
+    }
   }
 }
 
