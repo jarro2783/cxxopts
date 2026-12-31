@@ -1196,17 +1196,6 @@ parse_value(const std::string& text, T& value) {
   stringstream_parser(text, value);
 }
 
-#ifdef CXXOPTS_HAS_OPTIONAL
-template <typename T>
-void
-parse_value(const std::string& text, std::optional<T>& value)
-{
-  T result;
-  parse_value(text, result);
-  value = std::move(result);
-}
-#endif
-
 #ifdef CXXOPTS_HAS_FILESYSTEM
 inline
 void
@@ -1242,6 +1231,20 @@ parse_value(const std::string& text, std::vector<T>& value)
     add_value(token, value);
   }
 }
+
+#ifdef CXXOPTS_HAS_OPTIONAL
+// Placed after the other overloads: the call below is unqualified, and
+// argument-dependent lookup does not reach this namespace for
+// std::optional<T>, so anything declared later would not be considered.
+template <typename T>
+void
+parse_value(const std::string& text, std::optional<T>& value)
+{
+  T result;
+  parse_value(text, result);
+  value = std::move(result);
+}
+#endif
 
 template <typename T>
 void

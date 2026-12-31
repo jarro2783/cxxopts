@@ -1390,6 +1390,45 @@ TEST_CASE("std::optional", "[optional]") {
   CHECK(opt_bool.has_value());
   CHECK(*opt_bool);
 }
+
+TEST_CASE("std::optional uses the same parser as the wrapped type", "[optional]") {
+  cxxopts::Options options("optional_parser", " - tests optional parser selection");
+  options.add_options()
+    ("c,char", "a char", cxxopts::value<char>())
+    ("o,optional_char", "an optional char", cxxopts::value<std::optional<char>>());
+
+  SECTION("a single character is accepted") {
+    Argv av({"optional_parser", "-c", "x", "-o", "x"});
+    auto result = options.parse(av.argc(), av.argv());
+    CHECK(result["char"].as<char>() == 'x');
+    CHECK(*result["optional_char"].as<std::optional<char>>() == 'x');
+  }
+
+  SECTION("a number is not read as a character code") {
+    Argv av({"optional_parser", "-o", "65"});
+    CHECK_THROWS_AS(options.parse(av.argc(), av.argv()),
+      cxxopts::exceptions::incorrect_argument_type);
+  }
+}
+
+#ifdef CXXOPTS_HAS_FILESYSTEM
+TEST_CASE("std::optional<std::filesystem::path> keeps the whole value", "[optional][path]") {
+  cxxopts::Options options("optional_path", " - tests optional path");
+  options.add_options()
+    ("p,path", "a path", cxxopts::value<std::filesystem::path>())
+    ("o,optional_path", "an optional path", cxxopts::value<std::optional<std::filesystem::path>>());
+
+  Argv av({"optional_path",
+    "-p", "/tmp/my file.txt",
+    "-o", "/tmp/my file.txt"});
+
+  auto result = options.parse(av.argc(), av.argv());
+
+  CHECK(result["path"].as<std::filesystem::path>() == "/tmp/my file.txt");
+  CHECK(*result["optional_path"].as<std::optional<std::filesystem::path>>()
+    == "/tmp/my file.txt");
+}
+#endif
 #endif
 
 #ifdef CXXOPTS_HAS_FILESYSTEM
