@@ -132,6 +132,26 @@ TEST_CASE("Long options do not create an empty alias", "[options][alias]")
   CHECK_THROWS_AS(result[""], cxxopts::exceptions::requested_option_not_present);
 }
 
+TEST_CASE("Short options do not create an empty alias", "[options][alias]")
+{
+  cxxopts::Options options("tester");
+  options.add_option("", "s", "", "An integer", cxxopts::value<int>(), "N");
+
+  Argv argv({"tester", "-s", "7"});
+  const auto result = options.parse(argv.argc(), argv.argv());
+
+  CHECK(result["s"].as<int>() == 7);
+  CHECK(result.count("s") == 1);
+  CHECK(result.count("") == 0);
+  CHECK_FALSE(result.contains(""));
+  CHECK_THROWS_AS(result[""], cxxopts::exceptions::requested_option_not_present);
+  REQUIRE(result.arguments().size() == 1);
+  CHECK(result.arguments().front().key() == "s");
+
+  CHECK_NOTHROW(options.add_option("", "t", "", "Another integer",
+                                   cxxopts::value<int>(), "N"));
+}
+
 TEST_CASE("Basic options", "[options]")
 {
 
