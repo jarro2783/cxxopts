@@ -1,12 +1,14 @@
 # Check the exact exit status as well as the diagnostic. A crash must not count
 # as a successful rejection of invalid input.
-foreach(argument --number=bad --float=bad --unknown)
+foreach(argument --number=22.22 --number=bad --float=bad --unknown)
     execute_process(COMMAND "${PROGRAM}" "${argument}"
         RESULT_VARIABLE result ERROR_VARIABLE diagnostic)
     if(NOT "${result}" STREQUAL "1")
         message(FATAL_ERROR "${argument}: expected exit 1, got ${result}")
     endif()
-    if("${argument}" STREQUAL "--number=bad" OR "${argument}" STREQUAL "--float=bad")
+    if("${argument}" STREQUAL "--number=22.22")
+        set(expected "Argument '22.22' failed to parse: integer expected")
+    elseif("${argument}" STREQUAL "--number=bad" OR "${argument}" STREQUAL "--float=bad")
         set(expected "Argument 'bad' failed to parse")
     else()
         set(expected "Option 'unknown' does not exist")

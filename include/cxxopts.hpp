@@ -582,10 +582,12 @@ class incorrect_argument_type : public parsing
   public:
   explicit incorrect_argument_type
   (
-    const std::string& arg
+    const std::string& arg,
+    const std::string& reason = ""
   )
   : parsing(
-      "Argument " + LQUOTE + arg + RQUOTE + " failed to parse"
+      "Argument " + LQUOTE + arg + RQUOTE + " failed to parse" +
+      (reason.empty() ? "" : ": " + reason)
     )
   {
   }
@@ -594,8 +596,8 @@ class incorrect_argument_type : public parsing
 } // namespace exceptions
 
 
-template <typename T>
-void throw_or_mimic(const std::string& text)
+template <typename T, typename... Args>
+void throw_or_mimic(const std::string& text, const Args&... args)
 {
   static_assert(std::is_base_of<std::exception, T>::value,
                 "throw_or_mimic only works on std::exception and "
@@ -603,11 +605,11 @@ void throw_or_mimic(const std::string& text)
 
 #ifndef CXXOPTS_NO_EXCEPTIONS
   // If CXXOPTS_NO_EXCEPTIONS is not defined, just throw
-  throw T{text};
+  throw T{text, args...};
 #else
   // Otherwise manually instantiate the exception, print what() to stderr,
   // and exit
-  T exception{text};
+  T exception{text, args...};
   std::cerr << exception.what() << std::endl;
   std::exit(EXIT_FAILURE);
 #endif
@@ -637,7 +639,7 @@ inline IntegerDesc SplitInteger(const std::string &text)
 {
   if (text.empty())
   {
-    throw_or_mimic<exceptions::incorrect_argument_type>(text);
+    throw_or_mimic<exceptions::incorrect_argument_type>(text, "integer expected");
   }
   IntegerDesc desc;
   const char *pdata = text.c_str();
@@ -657,7 +659,7 @@ inline IntegerDesc SplitInteger(const std::string &text)
   }
   else
   {
-    throw_or_mimic<exceptions::incorrect_argument_type>(text);
+    throw_or_mimic<exceptions::incorrect_argument_type>(text, "integer expected");
   }
   return desc;
 }
@@ -874,7 +876,7 @@ inline IntegerDesc SplitInteger(const std::string &text)
 
   if (match.length() == 0)
   {
-    throw_or_mimic<exceptions::incorrect_argument_type>(text);
+    throw_or_mimic<exceptions::incorrect_argument_type>(text, "integer expected");
   }
 
   IntegerDesc desc;
@@ -978,14 +980,14 @@ struct SignedCheck<T, true>
     {
       if (u > static_cast<U>((std::numeric_limits<T>::min)()))
       {
-        throw_or_mimic<exceptions::incorrect_argument_type>(text);
+        throw_or_mimic<exceptions::incorrect_argument_type>(text, "integer out of range");
       }
     }
     else
     {
       if (u > static_cast<U>((std::numeric_limits<T>::max)()))
       {
-        throw_or_mimic<exceptions::incorrect_argument_type>(text);
+        throw_or_mimic<exceptions::incorrect_argument_type>(text, "integer out of range");
       }
     }
   }
@@ -1043,7 +1045,7 @@ template <typename R, typename T>
 void
 checked_negate(R&, T&&, const std::string& text, std::false_type)
 {
-  throw_or_mimic<exceptions::incorrect_argument_type>(text);
+  throw_or_mimic<exceptions::incorrect_argument_type>(text, "unsigned integer expected");
 }
 
 template <typename T>
@@ -1079,7 +1081,7 @@ integer_parser(const std::string& text, T& value)
     }
     else
     {
-      throw_or_mimic<exceptions::incorrect_argument_type>(text);
+      throw_or_mimic<exceptions::incorrect_argument_type>(text, "integer expected");
     }
 
     US limit = 0;
@@ -1096,13 +1098,10 @@ integer_parser(const std::string& text, T& value)
       limit = (std::numeric_limits<T>::max)();
     }
 
-    if (base != 0 && result > limit / base)
+    if ((base != 0 && result > limit / base) || result * base > limit - digit)
     {
-      throw_or_mimic<exceptions::incorrect_argument_type>(text);
-    }
-    if (result * base > limit - digit)
-    {
-      throw_or_mimic<exceptions::incorrect_argument_type>(text);
+      throw_or_mimic<exceptions::incorrect_argument_type>(
+        text, negative && !is_signed ? "unsigned integer expected" : "integer out of range");
     }
 
     result = static_cast<US>(result * base + digit);
