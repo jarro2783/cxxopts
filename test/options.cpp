@@ -1257,6 +1257,25 @@ TEST_CASE("Invalid floats", "[options]")
   }
 }
 
+TEST_CASE("Integer parse diagnostics", "[integer]")
+{
+  cxxopts::Options options("tester");
+  options.add_options()
+    ("d", "An integer", cxxopts::value<int>());
+  Argv av({"tester", "-d", "22.22"});
+  CHECK_THROWS_WITH(options.parse(av.argc(), av.argv()),
+                    "Argument '22.22' failed to parse: integer expected");
+
+  using cxxopts::values::integer_parser;
+  int8_t value = 0;
+  uint8_t count = 0;
+  CHECK_THROWS_WITH(integer_parser("", value), "Argument '' failed to parse: integer expected");
+  CHECK_THROWS_WITH(integer_parser("0xG", value), "Argument '0xG' failed to parse: integer expected");
+  CHECK_THROWS_WITH(integer_parser("-1", count), "Argument '-1' failed to parse: unsigned integer expected");
+  CHECK_THROWS_WITH(integer_parser("128", value), "Argument '128' failed to parse: integer out of range");
+  CHECK_THROWS_WITH(integer_parser("-200", value), "Argument '-200' failed to parse: integer out of range");
+}
+
 TEST_CASE("Invalid integers", "[integer]") {
     cxxopts::Options options("invalid_integers", "rejects invalid integers");
     options.add_options()
